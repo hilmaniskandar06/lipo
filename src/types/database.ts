@@ -1,0 +1,173 @@
+export type PublishStatus = "draft" | "published" | "archived";
+
+export interface NavigationMenu {
+  id: string;
+  label: string;
+  href: string;
+  location: "header" | "footer";
+  is_external: boolean;
+  is_active: boolean;
+  display_order: number;
+}
+
+export interface ExternalLink {
+  id: string;
+  link_key: string;
+  label: string;
+  description: string | null;
+  url: string;
+  is_active: boolean;
+  open_in_new_tab: boolean;
+}
+
+export interface WebsitePageSection {
+  title: string;
+  body?: string;
+  items?: string[];
+}
+
+export interface WebsitePageContent {
+  subtitle?: string;
+  sections?: WebsitePageSection[];
+}
+
+export interface WebsitePage {
+  id: string;
+  slug: string;
+  title: string;
+  content: WebsitePageContent;
+  status: PublishStatus;
+}
+
+export interface HomepageBanner {
+  id: string;
+  title: string;
+  subtitle: string | null;
+  image_url: string | null;
+  cta_label: string | null;
+  cta_url: string | null;
+  is_active: boolean;
+  display_order: number;
+}
+
+export interface Program {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  short_description: string;
+  full_description: string | null;
+  objectives?: string | null;
+  requirements?: string | null;
+  image_url: string | null;
+  registration_url: string | null;
+  status: PublishStatus;
+  is_featured: boolean;
+  display_order: number;
+}
+
+export interface Course {
+  id: string;
+  slug: string;
+  title: string;
+  short_description: string | null;
+  description: string | null;
+  thumbnail_url: string | null;
+  level: string | null;
+  schedule_info: string | null;
+  category_name?: string | null;
+  status: PublishStatus;
+  display_order: number;
+}
+
+export interface ScholarshipRequirement {
+  id: string;
+  scholarship_id: string;
+  requirement_text: string;
+  display_order: number;
+}
+
+export interface ScholarshipProgram {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  coverage_benefits: string | null;
+  terms_conditions: string | null;
+  application_procedures: string | null;
+  registration_start: string | null;
+  registration_end: string | null;
+  important_dates: string | null;
+  registration_url: string | null;
+  announcements: string | null;
+  image_url: string | null;
+  status: PublishStatus;
+  requirements?: ScholarshipRequirement[];
+}
+
+export interface ScholarshipAwardee {
+  id: string;
+  scholarship_id: string | null;
+  full_name: string;
+  school_origin: string;
+  receiving_university: string;
+  photo_url: string | null;
+  status: PublishStatus;
+  display_order: number;
+}
+
+export interface PartnerSchool {
+  id: string;
+  school_name: string;
+  city_regency: string;
+  province: string;
+  photo_url: string | null;
+  status: PublishStatus;
+  display_order: number;
+}
+
+export interface MediaPartner {
+  id: string;
+  media_name: string;
+  logo_url: string | null;
+  status: PublishStatus;
+  display_order: number;
+}
+
+export interface CorporatePartner {
+  id: string;
+  company_name: string;
+  logo_url: string | null;
+  status: PublishStatus;
+  display_order: number;
+}
+
+export interface UniversityPartner {
+  id: string;
+  university_name: string;
+  logo_url: string | null;
+  status: PublishStatus;
+  display_order: number;
+}
+
+export interface Article {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  content: string;
+  cover_image_url: string | null;
+  category_name?: string | null;
+  published_at: string | null;
+  status: PublishStatus;
+}
+
+export interface SiteIdentity {
+  brand_name: string;
+  meaning: string;
+  tagline: string;
+  email: string;
+  phone: string;
+  whatsapp: string;
+  address: string;
+}
