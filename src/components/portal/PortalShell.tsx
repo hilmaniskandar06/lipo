@@ -7,6 +7,7 @@ import {
   Award,
   Bell,
   BookOpen,
+  ClipboardCheck,
   ClipboardList,
   GraduationCap,
   HelpCircle,
@@ -26,12 +27,20 @@ interface NavItem {
   icon: LucideIcon;
 }
 
-const NAV_ITEMS: NavItem[] = [
+const STUDENT_NAV: NavItem[] = [
   { label: "Ringkasan", href: "/portal", icon: LayoutDashboard },
   { label: "Kursus Saya", href: "/portal/kursus", icon: BookOpen },
   { label: "Tugas", href: "/portal/tugas", icon: ClipboardList },
   { label: "Sertifikat", href: "/portal/sertifikat", icon: Award },
   { label: "Notifikasi", href: "/portal/notifikasi", icon: Bell },
+  { label: "Profil", href: "/portal/profil", icon: UserCog },
+  { label: "Bantuan", href: "/portal/bantuan", icon: HelpCircle },
+];
+
+const INSTRUCTOR_NAV: NavItem[] = [
+  { label: "Ringkasan", href: "/portal", icon: LayoutDashboard },
+  { label: "Kelas Saya", href: "/portal/kelas", icon: BookOpen },
+  { label: "Koreksi Tugas", href: "/portal/koreksi", icon: ClipboardCheck },
   { label: "Profil", href: "/portal/profil", icon: UserCog },
   { label: "Bantuan", href: "/portal/bantuan", icon: HelpCircle },
 ];
@@ -45,6 +54,10 @@ export function PortalShell({
 }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const isInstructor = user.role === "instructor";
+  const navItems = isInstructor ? INSTRUCTOR_NAV : STUDENT_NAV;
+  const portalLabel = isInstructor ? "Portal Instruktur" : "Portal Siswa";
 
   function isActive(href: string) {
     if (href === "/portal") return pathname === "/portal";
@@ -66,13 +79,13 @@ export function PortalShell({
             LIPO Portal
           </span>
           <span className="block text-[11px] text-slate-400">
-            Portal Siswa
+            {portalLabel}
           </span>
         </div>
       </Link>
 
       <ul className="space-y-0.5">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const active = isActive(item.href);
           return (
             <li key={item.href}>

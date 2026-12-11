@@ -146,3 +146,51 @@ export async function markAllNotificationsRead(): Promise<ActionResult> {
   revalidatePath("/portal");
   return { ok: true };
 }
+
+export async function gradeSubmission(
+  formData: FormData,
+): Promise<ActionResult> {
+  const user = await requirePortalUser();
+
+  if (
+    user.role !== "instructor" &&
+    user.role !== "admin" &&
+    user.role !== "super_admin"
+  ) {
+    return { ok: false, message: "Akses ditolak." };
+  }
+
+  const submissionId = String(formData.get("submissionId") ?? "");
+  const status = String(formData.get("status") ?? "reviewed");
+  const scoreRaw = String(formData.get("score") ?? "").trim();
+  const feedback = String(formData.get("feedback") ?? "").trim();
+  const score = scoreRaw === "" ? null : Number(scoreRaw);
+
+  if (!submissionId) return { ok: false, message: "Pengumpulan tidak valid." };
+
+  if (!isSupabaseConfigured()) {
+    return { ok: true, message: "Penilaian tersimpan (mode demo)." };
+  }
+
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("submissions")
+      .update({
+        status,
+        score: score !== null && Number.isFinite(score) ? score : null,
+        feedback: feedback || null,
+        reviewed_by: user.id,
+        reviewed_at: new Date().toISOString(),
+      })
+      .eq("id", submissionId);
+
+    if (error) return { ok: false, message: error.message };
+  } catch {
+    return { ok: false, message: "Gagal menyimpan penilaian." };
+  }
+
+  revalidatePath("/portal/koreksi");
+  revalidatePath("/portal");
+  return { ok: true, message: "Penilaian berhasil disimpan." };
+}
