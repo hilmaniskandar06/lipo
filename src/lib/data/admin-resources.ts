@@ -14,10 +14,17 @@ export async function listResourceRows(
 
   try {
     const supabase = await createClient();
-    const { data } = await supabase
+    let query = supabase
       .from(resource.table)
-      .select(resource.select ?? "*")
-      .order(resource.orderBy.column, { ascending: resource.orderBy.ascending });
+      .select(resource.select ?? "*");
+
+    if (resource.filter) {
+      query = query.eq(resource.filter.column, resource.filter.value);
+    }
+
+    const { data } = await query.order(resource.orderBy.column, {
+      ascending: resource.orderBy.ascending,
+    });
 
     return (data ?? []) as unknown as Record<string, unknown>[];
   } catch {
@@ -72,6 +79,17 @@ async function getRelationOptions(
         const { data } = await supabase
           .from("users")
           .select("id, full_name, email")
+          .order("full_name");
+        return (data ?? []).map((r) => ({
+          value: r.id,
+          label: r.email ? `${r.full_name} (${r.email})` : r.full_name,
+        }));
+      }
+      case "students": {
+        const { data } = await supabase
+          .from("users")
+          .select("id, full_name, email")
+          .eq("role", "student")
           .order("full_name");
         return (data ?? []).map((r) => ({
           value: r.id,

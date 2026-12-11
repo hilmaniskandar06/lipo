@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   Award,
+  Bell,
+  BookCheck,
   BookOpen,
   Building2,
   CheckCircle2,
@@ -25,6 +27,7 @@ import {
   School,
   Tag,
   UserCog,
+  UserRound,
   Users,
   Video,
   X,
@@ -72,6 +75,15 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Video", href: "/admin/video", icon: Video },
       { label: "Tugas", href: "/admin/tugas", icon: ClipboardList },
       { label: "Koreksi Tugas", href: "/admin/koreksi", icon: CheckCircle2 },
+    ],
+  },
+  {
+    title: "Akademik",
+    items: [
+      { label: "Siswa", href: "/admin/siswa", icon: UserRound },
+      { label: "Enrollment", href: "/admin/enrollment", icon: BookCheck },
+      { label: "Sertifikat", href: "/admin/sertifikat", icon: Award },
+      { label: "Notifikasi", href: "/admin/notifikasi", icon: Bell },
     ],
   },
   {

@@ -18,7 +18,8 @@ export type RelationSource =
   | "courses"
   | "learning_modules"
   | "assignments"
-  | "users";
+  | "users"
+  | "students";
 
 export interface AdminSelectOption {
   value: string;
@@ -65,6 +66,7 @@ export interface AdminResource {
   select?: string;
   slugFrom?: string;
   setActorColumn?: string;
+  filter?: { column: string; value: string };
   canCreate?: boolean;
   canDelete?: boolean;
 }
@@ -682,6 +684,131 @@ export const RESOURCES: Record<string, AdminResource> = {
       },
       { name: "score", label: "Nilai", type: "number" },
       { name: "feedback", label: "Umpan Balik", type: "textarea", wide: true },
+    ],
+  },
+
+  siswa: {
+    key: "siswa",
+    table: "users",
+    title: "Manajemen Siswa",
+    description: "Kelola akun siswa: perbarui profil, aktifkan atau nonaktifkan akun.",
+    singular: "Siswa",
+    orderBy: { column: "full_name", ascending: true },
+    revalidate: ["/admin/siswa", "/admin/pengguna", "/portal"],
+    filter: { column: "role", value: "student" },
+    canCreate: false,
+    select: "id, full_name, email, phone, role, is_active, created_at",
+    columns: [
+      { key: "full_name", label: "Nama Lengkap" },
+      { key: "email", label: "Email" },
+      { key: "phone", label: "Telepon" },
+      { key: "is_active", label: "Aktif", kind: "boolean" },
+      { key: "created_at", label: "Terdaftar", kind: "date" },
+    ],
+    fields: [
+      { name: "full_name", label: "Nama Lengkap", type: "text", required: true, wide: true },
+      { name: "phone", label: "Nomor Telepon", type: "text" },
+      { name: "is_active", label: "Akun Aktif", type: "checkbox", defaultValue: true },
+    ],
+  },
+
+  enrollment: {
+    key: "enrollment",
+    table: "enrollments",
+    title: "Enrollment Kursus",
+    description: "Daftarkan siswa pada kursus dan kelola status keikutsertaannya.",
+    singular: "Enrollment",
+    orderBy: { column: "enrolled_at", ascending: false },
+    revalidate: ["/admin/enrollment", "/portal"],
+    select:
+      "id, student_id, course_id, status, enrolled_at, users!enrollments_student_id_fkey(full_name), courses(title)",
+    columns: [
+      { key: "users.full_name", label: "Siswa" },
+      { key: "courses.title", label: "Kursus" },
+      { key: "status", label: "Status" },
+      { key: "enrolled_at", label: "Terdaftar", kind: "date" },
+    ],
+    fields: [
+      { name: "student_id", label: "Siswa", type: "select", required: true, optionSource: "students", wide: true },
+      { name: "course_id", label: "Kursus", type: "select", required: true, optionSource: "courses", wide: true },
+      {
+        name: "status",
+        label: "Status Keikutsertaan",
+        type: "select",
+        required: true,
+        defaultValue: "active",
+        options: [
+          { value: "active", label: "Aktif" },
+          { value: "completed", label: "Selesai" },
+          { value: "suspended", label: "Ditangguhkan" },
+        ],
+      },
+    ],
+  },
+
+  sertifikat: {
+    key: "sertifikat",
+    table: "certificates",
+    title: "Sertifikat",
+    description: "Terbitkan dan kelola sertifikat siswa untuk setiap kursus.",
+    singular: "Sertifikat",
+    orderBy: { column: "issued_at", ascending: false },
+    revalidate: ["/admin/sertifikat", "/portal/sertifikat"],
+    select:
+      "id, student_id, course_id, certificate_number, title, file_url, issued_at, users!certificates_student_id_fkey(full_name), courses(title)",
+    columns: [
+      { key: "certificate_number", label: "No. Sertifikat" },
+      { key: "users.full_name", label: "Siswa" },
+      { key: "courses.title", label: "Kursus" },
+      { key: "title", label: "Judul" },
+      { key: "issued_at", label: "Diterbitkan", kind: "date" },
+    ],
+    fields: [
+      { name: "student_id", label: "Siswa", type: "select", required: true, optionSource: "students", wide: true },
+      { name: "course_id", label: "Kursus", type: "select", optionSource: "courses", wide: true },
+      { name: "certificate_number", label: "Nomor Sertifikat", type: "text", required: true, wide: true },
+      { name: "title", label: "Judul Sertifikat", type: "text", required: true, wide: true },
+      { name: "file_url", label: "URL Berkas Sertifikat", type: "text", required: true, wide: true, help: "Unggah berkas lalu tempel tautannya, mis. /uploads/sertifikat/xxx.pdf" },
+      { name: "issued_at", label: "Tanggal Terbit", type: "datetime" },
+    ],
+  },
+
+  notifikasi: {
+    key: "notifikasi",
+    table: "notifications",
+    title: "Notifikasi",
+    description: "Kirim pengumuman dan notifikasi kepada siswa atau seluruh pengguna.",
+    singular: "Notifikasi",
+    orderBy: { column: "created_at", ascending: false },
+    revalidate: ["/admin/notifikasi", "/portal/notifikasi"],
+    select: "id, user_id, title, message, category, is_read, is_global, created_at, users(full_name)",
+    columns: [
+      { key: "title", label: "Judul" },
+      { key: "users.full_name", label: "Penerima" },
+      { key: "category", label: "Kategori" },
+      { key: "is_global", label: "Global", kind: "boolean" },
+      { key: "is_read", label: "Dibaca", kind: "boolean" },
+      { key: "created_at", label: "Dibuat", kind: "date" },
+    ],
+    fields: [
+      { name: "user_id", label: "Penerima", type: "select", optionSource: "students", wide: true, help: "Kosongkan jika notifikasi ditujukan untuk semua pengguna (global)." },
+      { name: "title", label: "Judul", type: "text", required: true, wide: true },
+      { name: "message", label: "Isi Pesan", type: "textarea", required: true, wide: true },
+      {
+        name: "category",
+        label: "Kategori",
+        type: "select",
+        required: true,
+        defaultValue: "general",
+        options: [
+          { value: "general", label: "Umum" },
+          { value: "course", label: "Kursus" },
+          { value: "assignment", label: "Tugas" },
+          { value: "schedule", label: "Jadwal" },
+        ],
+      },
+      { name: "is_global", label: "Berlaku Global", type: "checkbox" },
+      { name: "is_read", label: "Sudah Dibaca", type: "checkbox" },
     ],
   },
 };
