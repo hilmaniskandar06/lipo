@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LIPO Global Edukasi
 
-## Getting Started
+Platform edukasi (lembaga kursus & pendidikan internasional) dengan situs publik, CMS admin, dan Portal Siswa/Instruktur berlatar LMS.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router, Turbopack, Cache Components)
+- **TypeScript** + **Tailwind CSS 4**
+- **Supabase** (`@supabase/ssr`) — Auth, Database, RLS
+
+## Menjalankan Lokal
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+# buka http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Aplikasi berjalan **tanpa Supabase** dalam *mode demo* (data statis dari `src/lib/data/`), sehingga UI tetap bisa dilihat.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Login lokal (mode demo)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Bila `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` kosong, gunakan akun bypass berikut:
 
-## Learn More
+| Email | Password |
+| --- | --- |
+| `admin@lipo.test` | `admin123` |
 
-To learn more about Next.js, take a look at the following resources:
+Nilai ini dapat diubah lewat `LOCAL_ADMIN_EMAIL`, `LOCAL_ADMIN_PASSWORD`, dan `LOCAL_ADMIN_SECRET` di `.env.local`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Menghubungkan Supabase
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Buat project di [supabase.com](https://supabase.com).
+2. Salin env template dan isi kredensial:
+   ```powershell
+   Copy-Item .env.example .env.local
+   ```
+   Ambil `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY` dari **Project Settings > API**.
+3. Jalankan skema database (di SQL Editor Supabase):
+   - `supabase/migrations/001_initial_schema.sql` — tabel, tipe, trigger, dan policy RLS.
+   - `supabase/seed.sql` — data contoh (navigasi, halaman, kursus, konten LMS).
+4. (Opsional) Isi `SUPABASE_SERVICE_ROLE_KEY` bila ingin membuat akun siswa lewat Admin API. Trigger `handle_new_auth_user` otomatis membuat baris `users` + `student_profiles` saat user baru mendaftar.
+5. Restart `npm run dev`.
 
-## Deploy on Vercel
+## Peran (RBAC)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Lima level: `super_admin`, `admin`, `instructor`, `student`, `visitor`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `/admin` — CMS & manajemen LMS (resource-driven CRUD).
+- `/portal` — Portal Siswa; instruktur otomatis melihat Portal Instruktur (Kelas Saya & Koreksi Tugas).
+
+Proteksi rute ditangani oleh `src/proxy.ts`.
+
+## Perintah
+
+```bash
+npm run dev      # server pengembangan
+npm run build    # build produksi
+npm run start    # jalankan hasil build
+npm run lint     # eslint
+npx tsc --noEmit # cek tipe
+```
+
+## Struktur
+
+```
+src/app          # route (public, admin, portal)
+src/components   # UI (admin, portal, public)
+src/lib/data     # layer data + fallback demo
+src/lib/supabase # klien Supabase (server/client/middleware)
+supabase         # migrasi & seed SQL
+```
