@@ -9,6 +9,27 @@ export interface ActionResult {
   message?: string;
 }
 
+type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+
+async function writeAuditLog(
+  supabase: SupabaseClient,
+  actorId: string,
+  action: string,
+  entityType: string,
+  entityId: string | null,
+): Promise<void> {
+  try {
+    await supabase.from("audit_logs").insert({
+      actor_id: actorId,
+      action,
+      entity_type: entityType,
+      entity_id: entityId,
+    });
+  } catch {
+    // Pencatatan audit bersifat opsional.
+  }
+}
+
 export async function toggleModuleProgress(
   formData: FormData,
 ): Promise<ActionResult> {
@@ -38,6 +59,14 @@ export async function toggleModuleProgress(
     );
 
     if (error) return { ok: false, message: error.message };
+
+    await writeAuditLog(
+      supabase,
+      user.id,
+      completed ? "complete_module" : "reopen_module",
+      "learning_modules",
+      moduleId,
+    );
   } catch {
     return { ok: false, message: "Gagal menyimpan progres." };
   }
@@ -79,6 +108,14 @@ export async function submitAssignment(
     );
 
     if (error) return { ok: false, message: error.message };
+
+    await writeAuditLog(
+      supabase,
+      user.id,
+      "submit_assignment",
+      "submissions",
+      assignmentId,
+    );
   } catch {
     return { ok: false, message: "Gagal mengumpulkan tugas." };
   }
@@ -115,6 +152,8 @@ export async function updateStudentProfile(
       .from("student_profiles")
       .update({ address: address || null })
       .eq("user_id", user.id);
+
+    await writeAuditLog(supabase, user.id, "update_profile", "users", user.id);
   } catch {
     return { ok: false, message: "Gagal menyimpan profil." };
   }
@@ -186,6 +225,14 @@ export async function gradeSubmission(
       .eq("id", submissionId);
 
     if (error) return { ok: false, message: error.message };
+
+    await writeAuditLog(
+      supabase,
+      user.id,
+      "grade_submission",
+      "submissions",
+      submissionId,
+    );
   } catch {
     return { ok: false, message: "Gagal menyimpan penilaian." };
   }

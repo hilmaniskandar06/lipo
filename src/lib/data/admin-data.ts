@@ -12,6 +12,10 @@ export interface AdminDashboardStats {
   corporatePartners: number;
   universityPartners: number;
   unresolvedMessages: number;
+  instructors: number;
+  enrollments: number;
+  pendingSubmissions: number;
+  certificates: number;
 }
 
 export interface AuditLogEntry {
@@ -33,6 +37,10 @@ const EMPTY_STATS: AdminDashboardStats = {
   corporatePartners: 0,
   universityPartners: 0,
   unresolvedMessages: 0,
+  instructors: 0,
+  enrollments: 0,
+  pendingSubmissions: 0,
+  certificates: 0,
 };
 
 export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
@@ -53,6 +61,10 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
       corporatePartners,
       universityPartners,
       unresolvedMessages,
+      instructors,
+      enrollments,
+      pendingSubmissions,
+      certificates,
     ] = await Promise.all([
       supabase.from("users").select("*", { count: "exact", head: true }).eq("role", "student"),
       supabase.from("users").select("*", { count: "exact", head: true }).eq("role", "student").eq("is_active", true),
@@ -65,6 +77,10 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
       supabase.from("corporate_partners").select("*", { count: "exact", head: true }),
       supabase.from("university_partners").select("*", { count: "exact", head: true }),
       supabase.from("contact_messages").select("*", { count: "exact", head: true }).eq("is_resolved", false),
+      supabase.from("instructors").select("*", { count: "exact", head: true }),
+      supabase.from("enrollments").select("*", { count: "exact", head: true }),
+      supabase.from("submissions").select("*", { count: "exact", head: true }).eq("status", "submitted"),
+      supabase.from("certificates").select("*", { count: "exact", head: true }),
     ]);
 
     return {
@@ -79,6 +95,10 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
       corporatePartners: corporatePartners.count ?? 0,
       universityPartners: universityPartners.count ?? 0,
       unresolvedMessages: unresolvedMessages.count ?? 0,
+      instructors: instructors.count ?? 0,
+      enrollments: enrollments.count ?? 0,
+      pendingSubmissions: pendingSubmissions.count ?? 0,
+      certificates: certificates.count ?? 0,
     };
   } catch {
     return EMPTY_STATS;
