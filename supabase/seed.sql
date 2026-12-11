@@ -132,3 +132,97 @@ INSERT INTO public.article_categories (slug, name) VALUES
   ('tips-pendidikan', 'Tips Pendidikan'),
   ('kemitraan', 'Kemitraan')
 ON CONFLICT (slug) DO NOTHING;
+
+-- ============================================================================
+-- 9. KURSUS (COURSES) + KONTEN LMS
+-- ============================================================================
+INSERT INTO public.courses (
+  slug, title, short_description, description, level, schedule_info,
+  category_id, program_id, status, display_order
+) VALUES
+  (
+    'ielts-preparation',
+    'IELTS Preparation Intensive',
+    'Kelas intensif persiapan IELTS dengan target band 7.0+ untuk studi luar negeri.',
+    'Program persiapan IELTS menyeluruh yang mencakup keempat keterampilan: Listening, Reading, Writing, dan Speaking, dilengkapi simulasi tes dan pembahasan strategi menjawab.',
+    'Intermediate',
+    'Senin & Rabu, 19.00-21.00 WIB',
+    (SELECT id FROM public.course_categories WHERE slug = 'bahasa-inggris'),
+    (SELECT id FROM public.programs WHERE slug = 'persiapan-studi-luar-negeri'),
+    'published', 1
+  ),
+  (
+    'bahasa-jepang-dasar',
+    'Bahasa Jepang Dasar (N5)',
+    'Kelas pengantar Bahasa Jepang level N5 untuk pemula, siap studi maupun magang ke Jepang.',
+    'Pembelajaran Bahasa Jepang dari nol: penguasaan Hiragana, Katakana, tata bahasa dasar, kosakata, dan percakapan sehari-hari hingga level JLPT N5.',
+    'Beginner',
+    'Selasa & Kamis, 18.30-20.30 WIB',
+    (SELECT id FROM public.course_categories WHERE slug = 'bahasa-jepang'),
+    (SELECT id FROM public.programs WHERE slug = 'pelatihan-bahasa-internasional'),
+    'published', 2
+  )
+ON CONFLICT (slug) DO NOTHING;
+
+-- 9b. Modul Pembelajaran
+INSERT INTO public.learning_modules (course_id, title, description, display_order, is_published)
+SELECT c.id, m.title, m.description, m.display_order, TRUE
+FROM (VALUES
+  ('ielts-preparation', 'Pengenalan IELTS & Strategi Umum', 'Memahami format ujian, jenis soal, dan strategi umum pengerjaan.', 1),
+  ('ielts-preparation', 'Listening & Reading', 'Latihan intensif memahami audio dan teks akademik berbahasa Inggris.', 2),
+  ('ielts-preparation', 'Writing & Speaking', 'Menyusun esai Task 1 dan Task 2 serta latihan wawancara Speaking.', 3),
+  ('bahasa-jepang-dasar', 'Hiragana & Katakana', 'Penguasaan dua aksara dasar Bahasa Jepang beserta cara penulisannya.', 1),
+  ('bahasa-jepang-dasar', 'Tata Bahasa Dasar N5', 'Pola kalimat dasar, partikel, dan kosakata level N5.', 2)
+) AS m(course_slug, title, description, display_order)
+JOIN public.courses c ON c.slug = m.course_slug
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.learning_modules lm
+  WHERE lm.course_id = c.id AND lm.title = m.title
+);
+
+-- 9c. Materi Belajar
+INSERT INTO public.learning_materials (module_id, title, material_type, content_text, is_downloadable, display_order)
+SELECT lm.id, mat.title, mat.material_type, mat.content_text, TRUE, mat.display_order
+FROM (VALUES
+  ('ielts-preparation', 'Pengenalan IELTS & Strategi Umum', 'Ringkasan Struktur Ujian IELTS', 'text', 'IELTS terdiri dari empat bagian: Listening (30 menit), Reading (60 menit), Writing (60 menit), dan Speaking (11-14 menit). Pahami instruksi setiap bagian dan kelola waktu dengan cermat.', 1),
+  ('ielts-preparation', 'Listening & Reading', 'Teknik Skimming dan Scanning', 'text', 'Skimming digunakan untuk memahami gagasan utama secara cepat, sedangkan scanning untuk menemukan informasi spesifik seperti angka, nama, atau tanggal.', 1),
+  ('ielts-preparation', 'Writing & Speaking', 'Kerangka Esai Task 2', 'text', 'Gunakan struktur empat paragraf: pendahuluan, dua paragraf isi berisi argumen dan contoh, serta kesimpulan yang menegaskan posisi penulis.', 1),
+  ('bahasa-jepang-dasar', 'Hiragana & Katakana', 'Tabel Hiragana Dasar', 'text', 'Hiragana dasar terdiri dari 46 karakter. Latih penulisan setiap karakter sesuai urutan goresan agar mudah diingat.', 1),
+  ('bahasa-jepang-dasar', 'Tata Bahasa Dasar N5', 'Pola Kalimat Dasar', 'text', 'Struktur dasar kalimat Bahasa Jepang mengikuti pola Subjek-Objek-Predikat, contohnya わたしは がくせい です yang berarti saya adalah pelajar.', 1)
+) AS mat(course_slug, module_title, title, material_type, content_text, display_order)
+JOIN public.courses c ON c.slug = mat.course_slug
+JOIN public.learning_modules lm ON lm.course_id = c.id AND lm.title = mat.module_title
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.learning_materials x
+  WHERE x.module_id = lm.id AND x.title = mat.title
+);
+
+-- 9d. Video Pembelajaran
+INSERT INTO public.videos (module_id, title, description, video_url, duration_seconds, display_order)
+SELECT lm.id, v.title, v.description, v.video_url, v.duration_seconds, v.display_order
+FROM (VALUES
+  ('ielts-preparation', 'Pengenalan IELTS & Strategi Umum', 'Orientasi Kelas IELTS', 'Ikhtisar materi dan target pembelajaran kelas IELTS.', 'https://www.youtube.com/embed/CSVPDnRoMec', 480, 1),
+  ('ielts-preparation', 'Listening & Reading', 'Strategi Menjawab Reading', 'Pembahasan teknik menjawab soal Reading IELTS.', 'https://www.youtube.com/embed/VHb6YMMCQio', 720, 1),
+  ('bahasa-jepang-dasar', 'Hiragana & Katakana', 'Menulis Hiragana', 'Panduan menulis karakter Hiragana langkah demi langkah.', 'https://www.youtube.com/embed/4XFEfF0fTFA', 600, 1)
+) AS v(course_slug, module_title, title, description, video_url, duration_seconds, display_order)
+JOIN public.courses c ON c.slug = v.course_slug
+JOIN public.learning_modules lm ON lm.course_id = c.id AND lm.title = v.module_title
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.videos x
+  WHERE x.module_id = lm.id AND x.title = v.title
+);
+
+-- 9e. Tugas (Assignments)
+INSERT INTO public.assignments (module_id, title, instructions, due_date, max_score, is_published)
+SELECT lm.id, a.title, a.instructions, a.due_date::timestamptz, a.max_score, TRUE
+FROM (VALUES
+  ('ielts-preparation', 'Pengenalan IELTS & Strategi Umum', 'Latihan Diagnostik Awal', 'Kerjakan soal latihan diagnostik Listening dan Reading, lalu tuliskan skor serta refleksi kesulitan yang dihadapi.', NULL, 100),
+  ('ielts-preparation', 'Writing & Speaking', 'Esai Task 2 Akademik', 'Tulis esai Task 2 minimal 250 kata sesuai format IELTS, unggah dalam format PDF.', NULL, 100),
+  ('bahasa-jepang-dasar', 'Hiragana & Katakana', 'Latihan Menulis Hiragana', 'Tulis 20 kata dalam Hiragana beserta artinya, lalu unggah hasilnya dalam format PDF.', NULL, 100)
+) AS a(course_slug, module_title, title, instructions, due_date, max_score)
+JOIN public.courses c ON c.slug = a.course_slug
+JOIN public.learning_modules lm ON lm.course_id = c.id AND lm.title = a.module_title
+WHERE NOT EXISTS (
+  SELECT 1 FROM public.assignments x
+  WHERE x.module_id = lm.id AND x.title = a.title
+);
