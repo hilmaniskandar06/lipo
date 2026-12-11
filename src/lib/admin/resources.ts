@@ -14,7 +14,11 @@ export type RelationSource =
   | "course_categories"
   | "instructors"
   | "article_categories"
-  | "scholarship_programs";
+  | "scholarship_programs"
+  | "courses"
+  | "learning_modules"
+  | "assignments"
+  | "users";
 
 export interface AdminSelectOption {
   value: string;
@@ -58,6 +62,7 @@ export interface AdminResource {
   columns: AdminColumn[];
   fields: AdminField[];
   revalidate: string[];
+  select?: string;
   slugFrom?: string;
   setActorColumn?: string;
   canCreate?: boolean;
@@ -430,6 +435,70 @@ export const RESOURCES: Record<string, AdminResource> = {
     ],
   },
 
+  "kategori-kursus": {
+    key: "kategori-kursus",
+    table: "course_categories",
+    title: "Kategori Kursus",
+    description: "Kelola kategori yang digunakan untuk mengelompokkan kursus.",
+    singular: "Kategori Kursus",
+    orderBy: { column: "display_order", ascending: true },
+    revalidate: ["/admin/kategori-kursus", "/kursus"],
+    slugFrom: "name",
+    columns: [
+      { key: "name", label: "Nama Kategori" },
+      { key: "slug", label: "Slug" },
+      { key: "display_order", label: "Urutan", kind: "order" },
+    ],
+    fields: [
+      { name: "name", label: "Nama Kategori", type: "text", required: true, wide: true },
+      { name: "slug", label: "Slug (URL)", type: "text", help: "Kosongkan untuk dibuat otomatis dari nama." },
+      { name: "description", label: "Keterangan", type: "textarea", wide: true },
+      ORDER_FIELD,
+    ],
+  },
+
+  "kategori-artikel": {
+    key: "kategori-artikel",
+    table: "article_categories",
+    title: "Kategori Artikel",
+    description: "Kelola kategori untuk pengelompokan berita dan artikel.",
+    singular: "Kategori Artikel",
+    orderBy: { column: "name", ascending: true },
+    revalidate: ["/admin/kategori-artikel", "/berita"],
+    slugFrom: "name",
+    columns: [
+      { key: "name", label: "Nama Kategori" },
+      { key: "slug", label: "Slug" },
+    ],
+    fields: [
+      { name: "name", label: "Nama Kategori", type: "text", required: true, wide: true },
+      { name: "slug", label: "Slug (URL)", type: "text", help: "Kosongkan untuk dibuat otomatis dari nama." },
+    ],
+  },
+
+  instruktur: {
+    key: "instruktur",
+    table: "instructors",
+    title: "Instruktur",
+    description: "Kelola profil instruktur yang ditautkan ke akun pengguna.",
+    singular: "Instruktur",
+    orderBy: { column: "created_at", ascending: false },
+    revalidate: ["/admin/instruktur", "/kursus"],
+    select: "id, user_id, expertise, bio, is_active, created_at, users(full_name, email)",
+    columns: [
+      { key: "users.full_name", label: "Nama" },
+      { key: "users.email", label: "Email" },
+      { key: "expertise", label: "Keahlian" },
+      { key: "is_active", label: "Aktif", kind: "boolean" },
+    ],
+    fields: [
+      { name: "user_id", label: "Akun Pengguna", type: "select", required: true, optionSource: "users", wide: true },
+      { name: "expertise", label: "Bidang Keahlian", type: "text", placeholder: "Bahasa Inggris, IELTS", wide: true },
+      { name: "bio", label: "Biografi Singkat", type: "textarea", wide: true },
+      { name: "is_active", label: "Instruktur Aktif", type: "checkbox", defaultValue: true },
+    ],
+  },
+
   pengguna: {
     key: "pengguna",
     table: "users",
@@ -463,6 +532,156 @@ export const RESOURCES: Record<string, AdminResource> = {
         ],
       },
       { name: "is_active", label: "Akun Aktif", type: "checkbox", defaultValue: true },
+    ],
+  },
+
+  modul: {
+    key: "modul",
+    table: "learning_modules",
+    title: "Modul Pembelajaran",
+    description: "Kelola modul pembelajaran yang menjadi bagian dari setiap kursus.",
+    singular: "Modul",
+    orderBy: { column: "display_order", ascending: true },
+    revalidate: ["/admin/modul", "/portal"],
+    select: "id, course_id, title, description, display_order, is_published, courses(title)",
+    columns: [
+      { key: "title", label: "Judul Modul" },
+      { key: "courses.title", label: "Kursus" },
+      { key: "is_published", label: "Terbit", kind: "boolean" },
+      { key: "display_order", label: "Urutan", kind: "order" },
+    ],
+    fields: [
+      { name: "course_id", label: "Kursus", type: "select", required: true, optionSource: "courses", wide: true },
+      { name: "title", label: "Judul Modul", type: "text", required: true, wide: true },
+      { name: "description", label: "Deskripsi Modul", type: "textarea", wide: true },
+      { name: "is_published", label: "Terbitkan Modul", type: "checkbox", defaultValue: true },
+      ORDER_FIELD,
+    ],
+  },
+
+  materi: {
+    key: "materi",
+    table: "learning_materials",
+    title: "Materi Belajar",
+    description: "Kelola materi teks, berkas, maupun tautan pada setiap modul.",
+    singular: "Materi",
+    orderBy: { column: "display_order", ascending: true },
+    revalidate: ["/admin/materi", "/portal"],
+    select: "id, module_id, title, material_type, content_text, file_url, is_downloadable, display_order, learning_modules(title)",
+    columns: [
+      { key: "title", label: "Judul Materi" },
+      { key: "learning_modules.title", label: "Modul" },
+      { key: "material_type", label: "Tipe" },
+      { key: "display_order", label: "Urutan", kind: "order" },
+    ],
+    fields: [
+      { name: "module_id", label: "Modul", type: "select", required: true, optionSource: "learning_modules", wide: true },
+      { name: "title", label: "Judul Materi", type: "text", required: true, wide: true },
+      {
+        name: "material_type",
+        label: "Tipe Materi",
+        type: "select",
+        required: true,
+        defaultValue: "text",
+        options: [
+          { value: "text", label: "Teks" },
+          { value: "pdf", label: "PDF" },
+          { value: "image", label: "Gambar" },
+          { value: "resource", label: "Sumber" },
+          { value: "link", label: "Tautan" },
+        ],
+      },
+      { name: "content_text", label: "Isi Teks", type: "textarea", wide: true },
+      { name: "file_url", label: "URL Berkas / Tautan", type: "text", wide: true },
+      { name: "is_downloadable", label: "Dapat Diunduh", type: "checkbox", defaultValue: true },
+      ORDER_FIELD,
+    ],
+  },
+
+  video: {
+    key: "video",
+    table: "videos",
+    title: "Video Pembelajaran",
+    description: "Kelola video pembelajaran pada setiap modul.",
+    singular: "Video",
+    orderBy: { column: "display_order", ascending: true },
+    revalidate: ["/admin/video", "/portal"],
+    select: "id, module_id, title, description, video_url, duration_seconds, display_order, learning_modules(title)",
+    columns: [
+      { key: "title", label: "Judul Video" },
+      { key: "learning_modules.title", label: "Modul" },
+      { key: "duration_seconds", label: "Durasi (detik)" },
+      { key: "display_order", label: "Urutan", kind: "order" },
+    ],
+    fields: [
+      { name: "module_id", label: "Modul", type: "select", required: true, optionSource: "learning_modules", wide: true },
+      { name: "title", label: "Judul Video", type: "text", required: true, wide: true },
+      { name: "video_url", label: "URL Embed Video", type: "text", required: true, wide: true, help: "Gunakan URL embed, mis. https://www.youtube.com/embed/xxxx" },
+      { name: "description", label: "Deskripsi", type: "textarea", wide: true },
+      { name: "duration_seconds", label: "Durasi (detik)", type: "number" },
+      ORDER_FIELD,
+    ],
+  },
+
+  tugas: {
+    key: "tugas",
+    table: "assignments",
+    title: "Tugas",
+    description: "Kelola tugas yang harus dikumpulkan siswa pada setiap modul.",
+    singular: "Tugas",
+    orderBy: { column: "created_at", ascending: false },
+    revalidate: ["/admin/tugas", "/portal"],
+    select: "id, module_id, title, instructions, due_date, max_score, is_published, learning_modules(title)",
+    columns: [
+      { key: "title", label: "Judul Tugas" },
+      { key: "learning_modules.title", label: "Modul" },
+      { key: "due_date", label: "Tenggat", kind: "date" },
+      { key: "max_score", label: "Nilai Maks" },
+    ],
+    fields: [
+      { name: "module_id", label: "Modul", type: "select", required: true, optionSource: "learning_modules", wide: true },
+      { name: "title", label: "Judul Tugas", type: "text", required: true, wide: true },
+      { name: "instructions", label: "Instruksi", type: "textarea", required: true, wide: true },
+      { name: "due_date", label: "Tenggat Pengumpulan", type: "datetime" },
+      { name: "max_score", label: "Nilai Maksimal", type: "number", defaultValue: 100 },
+      { name: "is_published", label: "Terbitkan Tugas", type: "checkbox", defaultValue: true },
+    ],
+  },
+
+  koreksi: {
+    key: "koreksi",
+    table: "submissions",
+    title: "Pengumpulan Tugas",
+    description: "Tinjau dan beri nilai pengumpulan tugas dari siswa.",
+    singular: "Pengumpulan",
+    orderBy: { column: "submitted_at", ascending: false },
+    revalidate: ["/admin/koreksi", "/portal"],
+    canCreate: false,
+    canDelete: false,
+    select:
+      "id, assignment_id, student_id, file_url, notes, status, score, feedback, submitted_at, assignments(title), users!submissions_student_id_fkey(full_name)",
+    columns: [
+      { key: "assignments.title", label: "Tugas" },
+      { key: "users.full_name", label: "Siswa" },
+      { key: "status", label: "Status" },
+      { key: "score", label: "Nilai" },
+      { key: "submitted_at", label: "Dikumpulkan", kind: "date" },
+    ],
+    fields: [
+      {
+        name: "status",
+        label: "Status",
+        type: "select",
+        required: true,
+        options: [
+          { value: "submitted", label: "Dikumpulkan" },
+          { value: "reviewed", label: "Ditinjau" },
+          { value: "returned", label: "Dikembalikan" },
+          { value: "approved", label: "Disetujui" },
+        ],
+      },
+      { name: "score", label: "Nilai", type: "number" },
+      { name: "feedback", label: "Umpan Balik", type: "textarea", wide: true },
     ],
   },
 };

@@ -42,7 +42,12 @@ export default async function KursusPage() {
                 </span>
               )}
               <h2 className="mt-1 text-lg font-bold text-navy-900">
-                {course.title}
+                <Link
+                  href={`/kursus/${course.slug}`}
+                  className="transition hover:text-gold-600"
+                >
+                  {course.title}
+                </Link>
               </h2>
               <p className="mt-2 flex-1 text-sm text-slate-600">
                 {course.short_description ?? course.description}
@@ -62,10 +67,10 @@ export default async function KursusPage() {
                 )}
               </div>
               <Link
-                href="/login"
+                href={`/kursus/${course.slug}`}
                 className="mt-5 inline-flex items-center justify-center rounded-xl bg-navy-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-navy-800"
               >
-                Akses di Portal Siswa
+                Lihat Detail Kursus
               </Link>
             </div>
           ))}

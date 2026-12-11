@@ -68,6 +68,20 @@ INSERT INTO public.system_settings (key, value, description) VALUES
   ('site_identity', '{"brand_name":"LIPO Global Edukasi","meaning":"Learning, Innovation, Progress & Opportunity","tagline":"Learn Today, Lead Tomorrow.","email":"info@lipoglobaledukasi.id","phone":"+62 21 5550 1234","whatsapp":"+62 812 3456 7890","address":"Jakarta Selatan, DKI Jakarta, Indonesia"}'::jsonb, 'Identitas utama institusi dan kontak resmi')
 ON CONFLICT (key) DO NOTHING;
 
+-- 4b. Homepage Content (dikelola melalui admin /admin/beranda)
+INSERT INTO public.system_settings (key, value, description) VALUES
+  (
+    'homepage_content',
+    '{"hero":{"badge":"Learning, Innovation, Progress & Opportunity","title":"Learn Today,","highlight":"Lead Tomorrow.","description":"LIPO Global Edukasi adalah ekosistem pendidikan digital terintegrasi di Indonesia yang menghadirkan pelatihan bahasa asing, pengembangan keterampilan profesional, program beasiswa, dan jalur pendidikan internasional.","points":["Pelatihan Bahasa Asing & Sertifikasi Global","Pendampingan Beasiswa & Studi Luar Negeri","Pengembangan Keterampilan & Kesiapan Karier","Portal Belajar Digital (LMS) Terintegrasi"]},"about":{"eyebrow":"Tentang LIPO Global Edukasi","title":"Membangun Generasi Unggul dengan Standar Pendidikan Global","body":"Berlandaskan empat pilar utama—Learning, Innovation, Progress, dan Opportunity—LIPO Global Edukasi berkomitmen mengembangkan potensi pelajar dan profesional Indonesia melalui kurikulum relevan, mentor berpengalaman, serta jaringan mitra pendidikan dan industri internasional.","cards":[{"label":"Visi","desc":"Menjadi ekosistem pendidikan non-formal dan global terdepan di Indonesia."},{"label":"Misi","desc":"Membuka akses pelatihan bahasa, keterampilan karier, dan beasiswa internasional."},{"label":"Inovasi","desc":"Pembelajaran terpadu berbasis teknologi Portal Siswa dan pendampingan personal."},{"label":"Peluang","desc":"Menghubungkan talenta Indonesia ke universitas dan korporasi mitra dunia."}]},"advantages":{"eyebrow":"Keunggulan Kami","title":"Mengapa Memilih LIPO Global Edukasi?","items":[{"title":"Kurikulum Terstandar Internasional","desc":"Materi disusun sesuai kebutuhan sertifikasi bahasa, universitas tujuan, dan kompetensi industri modern."},{"title":"Mentor & Instruktur Berpengalaman","desc":"Dibimbing langsung oleh praktisi pendidikan, alumni luar negeri, dan instruktur bersertifikat."},{"title":"Portal Belajar Digital Terpadu","desc":"Siswa mendapatkan akses penuh ke materi, video pembelajaran, tugas, progres, dan sertifikat online."}]}}'::jsonb,
+    'Konten beranda: hero, tentang, dan keunggulan'
+  ),
+  (
+    'social_links',
+    '[{"platform":"instagram","label":"Instagram","url":"https://instagram.com"},{"platform":"facebook","label":"Facebook","url":"https://facebook.com"},{"platform":"youtube","label":"YouTube","url":"https://youtube.com"},{"platform":"linkedin","label":"LinkedIn","url":"https://linkedin.com"}]'::jsonb,
+    'Tautan media sosial yang tampil di footer'
+  )
+ON CONFLICT (key) DO NOTHING;
+
 -- 5. Featured Programs
 INSERT INTO public.programs (slug, name, category, short_description, status, is_featured, display_order) VALUES
   ('pelatihan-bahasa-internasional', 'Pelatihan Bahasa Internasional', 'Pelatihan Bahasa', 'Program intensif Bahasa Inggris, Jepang, Mandarin, dan Jerman untuk studi dan karier global.', 'published', TRUE, 1),
@@ -105,3 +119,16 @@ INSERT INTO public.university_partners (university_name, status, display_order) 
   ('University of Melbourne', 'published', 1),
   ('National University of Singapore', 'published', 2),
   ('Waseda University', 'published', 3);
+
+-- 8. Course & Article Categories
+INSERT INTO public.course_categories (slug, name, description, display_order) VALUES
+  ('bahasa-inggris', 'Bahasa Inggris', 'Kelas persiapan IELTS, TOEFL, dan komunikasi profesional.', 1),
+  ('bahasa-jepang', 'Bahasa Jepang', 'Kelas JLPT dan persiapan studi maupun magang ke Jepang.', 2),
+  ('pengembangan-karier', 'Pengembangan Karier', 'Kelas kesiapan kerja dan keterampilan profesional.', 3)
+ON CONFLICT (slug) DO NOTHING;
+
+INSERT INTO public.article_categories (slug, name) VALUES
+  ('beasiswa', 'Beasiswa'),
+  ('tips-pendidikan', 'Tips Pendidikan'),
+  ('kemitraan', 'Kemitraan')
+ON CONFLICT (slug) DO NOTHING;

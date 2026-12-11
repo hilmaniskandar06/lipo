@@ -1,15 +1,49 @@
 import Link from "next/link";
-import { GraduationCap, Mail, Phone, MapPin } from "lucide-react";
+import {
+  GraduationCap,
+  Mail,
+  Phone,
+  MapPin,
+  Camera,
+  ThumbsUp,
+  Video,
+  Briefcase,
+  MessageCircle,
+  Globe,
+  Link2,
+  type LucideIcon,
+} from "lucide-react";
 import { CurrentYear } from "@/components/layout/CurrentYear";
-import type { ExternalLink, NavigationMenu, SiteIdentity } from "@/types/database";
+import type {
+  ExternalLink,
+  NavigationMenu,
+  SiteIdentity,
+  SocialLink,
+} from "@/types/database";
+
+const SOCIAL_ICONS: Record<string, LucideIcon> = {
+  instagram: Camera,
+  facebook: ThumbsUp,
+  youtube: Video,
+  linkedin: Briefcase,
+  twitter: MessageCircle,
+  x: MessageCircle,
+  website: Globe,
+};
 
 interface FooterProps {
   identity: SiteIdentity;
   items: NavigationMenu[];
   externalLinks: Record<string, ExternalLink>;
+  socialLinks: SocialLink[];
 }
 
-export function Footer({ identity, items, externalLinks }: FooterProps) {
+export function Footer({
+  identity,
+  items,
+  externalLinks,
+  socialLinks,
+}: FooterProps) {
   const android = externalLinks.download_android;
   const ios = externalLinks.download_ios;
 
@@ -34,6 +68,26 @@ export function Footer({ identity, items, externalLinks }: FooterProps) {
               {identity.meaning}. Ekosistem pendidikan digital terintegrasi untuk
               pelatihan bahasa, keterampilan, beasiswa, dan studi internasional.
             </p>
+            {socialLinks.length > 0 && (
+              <div className="flex flex-wrap gap-2.5 pt-1">
+                {socialLinks.map((social) => {
+                  const Icon = SOCIAL_ICONS[social.platform.toLowerCase()] ?? Link2;
+                  return (
+                    <a
+                      key={`${social.platform}-${social.url}`}
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={social.label}
+                      title={social.label}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 bg-navy-900 text-slate-300 transition hover:border-gold-500 hover:text-gold-500"
+                    >
+                      <Icon className="h-4 w-4" />
+                    </a>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Tautan Cepat */}

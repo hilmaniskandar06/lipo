@@ -171,3 +171,168 @@ export interface SiteIdentity {
   whatsapp: string;
   address: string;
 }
+
+export interface SocialLink {
+  platform: string;
+  label: string;
+  url: string;
+}
+
+export interface HomepageHeroContent {
+  badge?: string;
+  title?: string;
+  highlight?: string;
+  description?: string;
+  points?: string[];
+}
+
+export interface HomepageAboutCard {
+  label: string;
+  desc: string;
+}
+
+export interface HomepageAboutContent {
+  eyebrow?: string;
+  title?: string;
+  body?: string;
+  cards?: HomepageAboutCard[];
+}
+
+export interface HomepageAdvantage {
+  title: string;
+  desc: string;
+}
+
+export interface HomepageAdvantagesContent {
+  eyebrow?: string;
+  title?: string;
+  items?: HomepageAdvantage[];
+}
+
+export interface HomepageContent {
+  hero?: HomepageHeroContent;
+  about?: HomepageAboutContent;
+  advantages?: HomepageAdvantagesContent;
+}
+
+export interface ResolvedHomepageContent {
+  hero: Required<HomepageHeroContent>;
+  about: Required<HomepageAboutContent>;
+  advantages: Required<HomepageAdvantagesContent>;
+}
+
+// ---------------------------------------------------------------------------
+// LMS & PORTAL SISWA
+// ---------------------------------------------------------------------------
+export interface StudentProfile {
+  id: string;
+  user_id: string;
+  student_code: string;
+  school_origin: string | null;
+  institution_name: string | null;
+  address: string | null;
+  date_of_birth: string | null;
+}
+
+export interface LearningModule {
+  id: string;
+  course_id: string;
+  title: string;
+  description: string | null;
+  display_order: number;
+  is_published: boolean;
+}
+
+export type MaterialType = "text" | "pdf" | "image" | "resource" | "link";
+
+export interface LearningMaterial {
+  id: string;
+  module_id: string;
+  title: string;
+  material_type: MaterialType;
+  content_text: string | null;
+  file_url: string | null;
+  is_downloadable: boolean;
+  display_order: number;
+}
+
+export interface LearningVideo {
+  id: string;
+  module_id: string;
+  title: string;
+  description: string | null;
+  video_url: string;
+  duration_seconds: number | null;
+  display_order: number;
+}
+
+export interface Assignment {
+  id: string;
+  module_id: string;
+  title: string;
+  instructions: string;
+  due_date: string | null;
+  max_score: number;
+  is_published: boolean;
+}
+
+export type SubmissionStatus =
+  | "submitted"
+  | "reviewed"
+  | "returned"
+  | "approved";
+
+export interface Submission {
+  id: string;
+  assignment_id: string;
+  student_id: string;
+  file_url: string | null;
+  notes: string | null;
+  status: SubmissionStatus;
+  score: number | null;
+  feedback: string | null;
+  submitted_at: string;
+  reviewed_at: string | null;
+}
+
+export type EnrollmentStatus = "active" | "completed" | "suspended";
+
+export interface Enrollment {
+  id: string;
+  student_id: string;
+  course_id: string;
+  status: EnrollmentStatus;
+  enrolled_at: string;
+  completed_at: string | null;
+}
+
+export interface LearningProgress {
+  id: string;
+  student_id: string;
+  module_id: string;
+  is_completed: boolean;
+  progress_percent: number;
+  last_accessed_at: string;
+  completed_at: string | null;
+}
+
+export interface Certificate {
+  id: string;
+  student_id: string;
+  course_id: string | null;
+  certificate_number: string;
+  title: string;
+  file_url: string;
+  issued_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  user_id: string | null;
+  title: string;
+  message: string;
+  category: string;
+  is_read: boolean;
+  is_global: boolean;
+  created_at: string;
+}

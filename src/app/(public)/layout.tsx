@@ -25,6 +25,7 @@ export default async function PublicLayout({
         identity={chrome.identity}
         items={chrome.footerNav}
         externalLinks={chrome.externalLinks}
+        socialLinks={chrome.socialLinks}
       />
     </div>
   );

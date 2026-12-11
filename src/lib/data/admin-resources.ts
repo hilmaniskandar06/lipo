@@ -16,10 +16,10 @@ export async function listResourceRows(
     const supabase = await createClient();
     const { data } = await supabase
       .from(resource.table)
-      .select("*")
+      .select(resource.select ?? "*")
       .order(resource.orderBy.column, { ascending: resource.orderBy.ascending });
 
-    return (data ?? []) as Record<string, unknown>[];
+    return (data ?? []) as unknown as Record<string, unknown>[];
   } catch {
     return [];
   }
@@ -67,6 +67,43 @@ async function getRelationOptions(
           const joined = (r as { users?: { full_name?: string } | null }).users;
           return { value: r.id, label: joined?.full_name ?? "Instruktur" };
         });
+      }
+      case "users": {
+        const { data } = await supabase
+          .from("users")
+          .select("id, full_name, email")
+          .order("full_name");
+        return (data ?? []).map((r) => ({
+          value: r.id,
+          label: r.email ? `${r.full_name} (${r.email})` : r.full_name,
+        }));
+      }
+      case "courses": {
+        const { data } = await supabase
+          .from("courses")
+          .select("id, title")
+          .order("title");
+        return (data ?? []).map((r) => ({ value: r.id, label: r.title }));
+      }
+      case "learning_modules": {
+        const { data } = await supabase
+          .from("learning_modules")
+          .select("id, title, courses(title)")
+          .order("display_order");
+        return (data ?? []).map((r) => {
+          const joined = (r as { courses?: { title?: string } | null }).courses;
+          return {
+            value: r.id,
+            label: joined?.title ? `${joined.title} — ${r.title}` : r.title,
+          };
+        });
+      }
+      case "assignments": {
+        const { data } = await supabase
+          .from("assignments")
+          .select("id, title")
+          .order("title");
+        return (data ?? []).map((r) => ({ value: r.id, label: r.title }));
       }
       default:
         return [];

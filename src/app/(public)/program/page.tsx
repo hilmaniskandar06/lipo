@@ -1,4 +1,5 @@
-import { BookOpen, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, BookOpen, ExternalLink } from "lucide-react";
 import { getPublishedPrograms } from "@/lib/data/public-data";
 
 export const metadata = {
@@ -49,7 +50,12 @@ export default async function ProgramPage() {
                 {program.category}
               </span>
               <h2 className="text-2xl font-bold text-navy-900">
-                {program.name}
+                <Link
+                  href={`/program/${program.slug}`}
+                  className="transition hover:text-gold-600"
+                >
+                  {program.name}
+                </Link>
               </h2>
               <p className="text-sm leading-relaxed text-slate-600">
                 {program.full_description ?? program.short_description}
@@ -64,8 +70,15 @@ export default async function ProgramPage() {
                   <strong className="text-navy-900">Persyaratan:</strong> {program.requirements}
                 </p>
               )}
-              {program.registration_url && (
-                <div className="pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Link
+                  href={`/program/${program.slug}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-navy-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-navy-800"
+                >
+                  Lihat Detail
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                {program.registration_url && (
                   <a
                     href={program.registration_url}
                     target="_blank"
@@ -75,8 +88,8 @@ export default async function ProgramPage() {
                     Daftar Program Ini
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         ))}

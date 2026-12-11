@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { requireSuperAdmin } from "@/lib/auth/admin";
+import { requireAdmin, requireSuperAdmin } from "@/lib/auth/admin";
 
 export interface SettingsActionResult {
   ok: boolean;
@@ -44,4 +44,37 @@ export async function saveSetting(
   revalidatePath("/admin/pengaturan");
   revalidatePath("/");
   return { ok: true, message: "Pengaturan berhasil disimpan." };
+}
+
+export async function saveHomepageContent(
+  content: unknown,
+): Promise<SettingsActionResult> {
+  const profile = await requireAdmin();
+  const supabase = await createClient();
+
+  const { error } = await supabase.from("system_settings").upsert(
+    {
+      key: "homepage_content",
+      value: content,
+      description: "Konten beranda: hero, tentang, dan keunggulan",
+    },
+    { onConflict: "key" },
+  );
+
+  if (error) return { ok: false, message: `Gagal menyimpan: ${error.message}` };
+
+  try {
+    await supabase.from("audit_logs").insert({
+      actor_id: profile.id,
+      action: "update",
+      entity_type: "system_settings",
+      entity_id: "homepage_content",
+    });
+  } catch {
+    // Pencatatan audit bersifat opsional.
+  }
+
+  revalidatePath("/admin/beranda");
+  revalidatePath("/");
+  return { ok: true, message: "Konten beranda berhasil disimpan." };
 }

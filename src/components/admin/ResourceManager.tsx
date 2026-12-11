@@ -37,8 +37,17 @@ function formatDate(value: unknown): string {
   }
 }
 
+function resolveValue(row: Record<string, unknown>, path: string): unknown {
+  return path.split(".").reduce<unknown>((acc, part) => {
+    if (acc && typeof acc === "object") {
+      return (acc as Record<string, unknown>)[part];
+    }
+    return undefined;
+  }, row);
+}
+
 function renderCell(row: Record<string, unknown>, column: AdminColumn) {
-  const value = row[column.key];
+  const value = resolveValue(row, column.key);
 
   switch (column.kind) {
     case "status":

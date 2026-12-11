@@ -5,13 +5,16 @@ import type {
   Course,
   ExternalLink,
   HomepageBanner,
+  HomepageContent,
   MediaPartner,
   NavigationMenu,
   PartnerSchool,
   Program,
+  ResolvedHomepageContent,
   ScholarshipAwardee,
   ScholarshipProgram,
   SiteIdentity,
+  SocialLink,
   UniversityPartner,
   WebsitePage,
   WebsitePageContent,
@@ -26,6 +29,95 @@ const DEFAULT_SITE_IDENTITY: SiteIdentity = {
   whatsapp: "+62 812 3456 7890",
   address: "Jakarta Selatan, DKI Jakarta, Indonesia",
 };
+
+export const DEFAULT_SOCIAL_LINKS: SocialLink[] = [
+  { platform: "instagram", label: "Instagram", url: "https://instagram.com" },
+  { platform: "facebook", label: "Facebook", url: "https://facebook.com" },
+  { platform: "youtube", label: "YouTube", url: "https://youtube.com" },
+  { platform: "linkedin", label: "LinkedIn", url: "https://linkedin.com" },
+];
+
+export const DEFAULT_HOMEPAGE_CONTENT: ResolvedHomepageContent = {
+  hero: {
+    badge: "Learning, Innovation, Progress & Opportunity",
+    title: "Learn Today,",
+    highlight: "Lead Tomorrow.",
+    description:
+      "LIPO Global Edukasi adalah ekosistem pendidikan digital terintegrasi di Indonesia yang menghadirkan pelatihan bahasa asing, pengembangan keterampilan profesional, program beasiswa, dan jalur pendidikan internasional.",
+    points: [
+      "Pelatihan Bahasa Asing & Sertifikasi Global",
+      "Pendampingan Beasiswa & Studi Luar Negeri",
+      "Pengembangan Keterampilan & Kesiapan Karier",
+      "Portal Belajar Digital (LMS) Terintegrasi",
+    ],
+  },
+  about: {
+    eyebrow: "Tentang LIPO Global Edukasi",
+    title: "Membangun Generasi Unggul dengan Standar Pendidikan Global",
+    body: "Berlandaskan empat pilar utama—Learning, Innovation, Progress, dan Opportunity—LIPO Global Edukasi berkomitmen mengembangkan potensi pelajar dan profesional Indonesia melalui kurikulum relevan, mentor berpengalaman, serta jaringan mitra pendidikan dan industri internasional.",
+    cards: [
+      { label: "Visi", desc: "Menjadi ekosistem pendidikan non-formal dan global terdepan di Indonesia." },
+      { label: "Misi", desc: "Membuka akses pelatihan bahasa, keterampilan karier, dan beasiswa internasional." },
+      { label: "Inovasi", desc: "Pembelajaran terpadu berbasis teknologi Portal Siswa dan pendampingan personal." },
+      { label: "Peluang", desc: "Menghubungkan talenta Indonesia ke universitas dan korporasi mitra dunia." },
+    ],
+  },
+  advantages: {
+    eyebrow: "Keunggulan Kami",
+    title: "Mengapa Memilih LIPO Global Edukasi?",
+    items: [
+      {
+        title: "Kurikulum Terstandar Internasional",
+        desc: "Materi disusun sesuai kebutuhan sertifikasi bahasa, universitas tujuan, dan kompetensi industri modern.",
+      },
+      {
+        title: "Mentor & Instruktur Berpengalaman",
+        desc: "Dibimbing langsung oleh praktisi pendidikan, alumni luar negeri, dan instruktur bersertifikat.",
+      },
+      {
+        title: "Portal Belajar Digital Terpadu",
+        desc: "Siswa mendapatkan akses penuh ke materi, video pembelajaran, tugas, progres, dan sertifikat online.",
+      },
+    ],
+  },
+};
+
+export function mergeHomepageContent(raw: unknown): ResolvedHomepageContent {
+  const value = (raw ?? {}) as HomepageContent;
+  const hero = value.hero ?? {};
+  const about = value.about ?? {};
+  const advantages = value.advantages ?? {};
+
+  return {
+    hero: {
+      badge: hero.badge ?? DEFAULT_HOMEPAGE_CONTENT.hero.badge,
+      title: hero.title ?? DEFAULT_HOMEPAGE_CONTENT.hero.title,
+      highlight: hero.highlight ?? DEFAULT_HOMEPAGE_CONTENT.hero.highlight,
+      description: hero.description ?? DEFAULT_HOMEPAGE_CONTENT.hero.description,
+      points:
+        hero.points && hero.points.length > 0
+          ? hero.points
+          : DEFAULT_HOMEPAGE_CONTENT.hero.points,
+    },
+    about: {
+      eyebrow: about.eyebrow ?? DEFAULT_HOMEPAGE_CONTENT.about.eyebrow,
+      title: about.title ?? DEFAULT_HOMEPAGE_CONTENT.about.title,
+      body: about.body ?? DEFAULT_HOMEPAGE_CONTENT.about.body,
+      cards:
+        about.cards && about.cards.length > 0
+          ? about.cards
+          : DEFAULT_HOMEPAGE_CONTENT.about.cards,
+    },
+    advantages: {
+      eyebrow: advantages.eyebrow ?? DEFAULT_HOMEPAGE_CONTENT.advantages.eyebrow,
+      title: advantages.title ?? DEFAULT_HOMEPAGE_CONTENT.advantages.title,
+      items:
+        advantages.items && advantages.items.length > 0
+          ? advantages.items
+          : DEFAULT_HOMEPAGE_CONTENT.advantages.items,
+    },
+  };
+}
 
 const DEFAULT_PROGRAMS: Program[] = [
   {
@@ -81,7 +173,7 @@ const DEFAULT_PROGRAMS: Program[] = [
   },
 ];
 
-const DEFAULT_COURSES: Course[] = [
+export const DEFAULT_COURSES: Course[] = [
   {
     id: "course-1",
     slug: "ielts-intensive-preparation",
@@ -393,6 +485,7 @@ export interface SiteChrome {
   headerNav: NavigationMenu[];
   footerNav: NavigationMenu[];
   externalLinks: Record<string, ExternalLink>;
+  socialLinks: SocialLink[];
 }
 
 function mergeExternalLinks(rows: ExternalLink[] | null): Record<string, ExternalLink> {
@@ -410,23 +503,28 @@ export async function getSiteChrome(): Promise<SiteChrome> {
       headerNav: DEFAULT_NAV_HEADER,
       footerNav: DEFAULT_NAV_FOOTER,
       externalLinks: DEFAULT_EXTERNAL_LINKS,
+      socialLinks: DEFAULT_SOCIAL_LINKS,
     };
   }
 
   try {
     const supabase = await createClient();
-    const [settingsRes, headerRes, footerRes, linksRes] = await Promise.all([
+    const [settingsRes, headerRes, footerRes, linksRes, socialRes] = await Promise.all([
       supabase.from("system_settings").select("value").eq("key", "site_identity").maybeSingle(),
       supabase.from("navigation_menus").select("*").eq("location", "header").eq("is_active", true).order("display_order"),
       supabase.from("navigation_menus").select("*").eq("location", "footer").eq("is_active", true).order("display_order"),
       supabase.from("external_links").select("*").eq("is_active", true),
+      supabase.from("system_settings").select("value").eq("key", "social_links").maybeSingle(),
     ]);
+
+    const social = (socialRes.data?.value ?? null) as SocialLink[] | null;
 
     return {
       identity: (settingsRes.data?.value as SiteIdentity) ?? DEFAULT_SITE_IDENTITY,
       headerNav: (headerRes.data?.length ? headerRes.data : DEFAULT_NAV_HEADER) as NavigationMenu[],
       footerNav: (footerRes.data?.length ? footerRes.data : DEFAULT_NAV_FOOTER) as NavigationMenu[],
       externalLinks: mergeExternalLinks((linksRes.data ?? []) as ExternalLink[]),
+      socialLinks: social && social.length > 0 ? social : DEFAULT_SOCIAL_LINKS,
     };
   } catch {
     return {
@@ -434,6 +532,7 @@ export async function getSiteChrome(): Promise<SiteChrome> {
       headerNav: DEFAULT_NAV_HEADER,
       footerNav: DEFAULT_NAV_FOOTER,
       externalLinks: DEFAULT_EXTERNAL_LINKS,
+      socialLinks: DEFAULT_SOCIAL_LINKS,
     };
   }
 }
@@ -480,6 +579,7 @@ export async function getPublicHomeData() {
   if (!isSupabaseConfigured()) {
     return {
       identity: DEFAULT_SITE_IDENTITY,
+      homepage: DEFAULT_HOMEPAGE_CONTENT,
       banners: [] as HomepageBanner[],
       programs: DEFAULT_PROGRAMS,
       scholarships: DEFAULT_SCHOLARSHIPS,
@@ -497,6 +597,7 @@ export async function getPublicHomeData() {
     const supabase = await createClient();
     const [
       settingsRes,
+      homepageRes,
       bannersRes,
       programsRes,
       scholarshipsRes,
@@ -509,6 +610,7 @@ export async function getPublicHomeData() {
       linksRes,
     ] = await Promise.all([
       supabase.from("system_settings").select("value").eq("key", "site_identity").maybeSingle(),
+      supabase.from("system_settings").select("value").eq("key", "homepage_content").maybeSingle(),
       supabase.from("homepage_banners").select("*").eq("is_active", true).order("display_order"),
       supabase.from("programs").select("*").eq("status", "published").order("display_order"),
       supabase.from("scholarship_programs").select("*").eq("status", "published").order("display_order"),
@@ -528,6 +630,7 @@ export async function getPublicHomeData() {
 
     return {
       identity: (settingsRes.data?.value as SiteIdentity) ?? DEFAULT_SITE_IDENTITY,
+      homepage: mergeHomepageContent(homepageRes.data?.value),
       banners: (bannersRes.data ?? []) as HomepageBanner[],
       programs: (programsRes.data?.length ? programsRes.data : DEFAULT_PROGRAMS) as Program[],
       scholarships: (scholarshipsRes.data?.length ? scholarshipsRes.data : DEFAULT_SCHOLARSHIPS) as ScholarshipProgram[],
@@ -542,6 +645,7 @@ export async function getPublicHomeData() {
   } catch {
     return {
       identity: DEFAULT_SITE_IDENTITY,
+      homepage: DEFAULT_HOMEPAGE_CONTENT,
       banners: [] as HomepageBanner[],
       programs: DEFAULT_PROGRAMS,
       scholarships: DEFAULT_SCHOLARSHIPS,
@@ -567,14 +671,60 @@ export async function getPublishedPrograms(): Promise<Program[]> {
   }
 }
 
+export async function getProgramBySlug(slug: string): Promise<Program | null> {
+  if (!isSupabaseConfigured()) {
+    return DEFAULT_PROGRAMS.find((p) => p.slug === slug) ?? null;
+  }
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("programs")
+      .select("*")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle();
+    return (data as Program) ?? DEFAULT_PROGRAMS.find((p) => p.slug === slug) ?? null;
+  } catch {
+    return DEFAULT_PROGRAMS.find((p) => p.slug === slug) ?? null;
+  }
+}
+
 export async function getPublishedCourses(): Promise<Course[]> {
   if (!isSupabaseConfigured()) return DEFAULT_COURSES;
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("courses").select("*").eq("status", "published").order("display_order");
-    return (data?.length ? data : DEFAULT_COURSES) as Course[];
+    const { data } = await supabase
+      .from("courses")
+      .select("*, course_categories(name)")
+      .eq("status", "published")
+      .order("display_order");
+    if (!data?.length) return DEFAULT_COURSES;
+    return data.map((row) => {
+      const joined = (row as { course_categories?: { name?: string } | null }).course_categories;
+      return { ...(row as Course), category_name: joined?.name ?? null };
+    });
   } catch {
     return DEFAULT_COURSES;
+  }
+}
+
+export async function getCourseBySlug(slug: string): Promise<Course | null> {
+  if (!isSupabaseConfigured()) {
+    return DEFAULT_COURSES.find((c) => c.slug === slug) ?? null;
+  }
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("courses")
+      .select("*, course_categories(name)")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle();
+    if (!data) return DEFAULT_COURSES.find((c) => c.slug === slug) ?? null;
+    const joined = (data as { course_categories?: { name?: string } | null }).course_categories;
+    return { ...(data as Course), category_name: joined?.name ?? null };
+  } catch {
+    return DEFAULT_COURSES.find((c) => c.slug === slug) ?? null;
   }
 }
 
