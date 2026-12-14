@@ -11,9 +11,23 @@ interface LoginFormProps {
   localMode: boolean;
   localEmail: string | null;
   localPassword: string | null;
+  showDemoAccounts: boolean;
 }
 
-export function LoginForm({ localMode, localEmail, localPassword }: LoginFormProps) {
+const DEMO_ACCOUNTS = [
+  { role: "Admin", email: "admin@lipo.test" },
+  { role: "Instruktur", email: "instruktur@lipo.test" },
+  { role: "Siswa", email: "siswa@lipo.test" },
+];
+
+const DEMO_PASSWORD = "admin123";
+
+export function LoginForm({
+  localMode,
+  localEmail,
+  localPassword,
+  showDemoAccounts,
+}: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState(localMode && localEmail ? localEmail : "");
   const [password, setPassword] = useState("");
@@ -111,6 +125,31 @@ export function LoginForm({ localMode, localEmail, localPassword }: LoginFormPro
                 <strong>{localPassword}</strong>.
               </p>
             </div>
+          </div>
+        )}
+
+        {showDemoAccounts && (
+          <div className="mb-4 rounded-xl border border-slate-200 bg-surface-muted p-3 text-xs text-slate-600">
+            <p className="mb-1.5 font-semibold text-navy-900">Akun Demo</p>
+            <ul className="space-y-1">
+              {DEMO_ACCOUNTS.map((account) => (
+                <li
+                  key={account.email}
+                  className="flex items-center justify-between gap-2"
+                >
+                  <span className="font-medium text-slate-500">
+                    {account.role}
+                  </span>
+                  <span className="font-mono text-navy-900">{account.email}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1.5">
+              Kata sandi:{" "}
+              <span className="font-mono font-semibold text-navy-900">
+                {DEMO_PASSWORD}
+              </span>
+            </p>
           </div>
         )}
 
