@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { GraduationCap, Lock, Mail, AlertCircle, Info } from "lucide-react";
@@ -33,6 +33,18 @@ export function LoginForm({
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Saat halaman dipulihkan dari cache browser (tombol Back/Forward), status
+  // loading bisa "nyangkut" menampilkan "Memverifikasi...". Reset saat itu.
+  useEffect(() => {
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        setLoading(false);
+      }
+    }
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

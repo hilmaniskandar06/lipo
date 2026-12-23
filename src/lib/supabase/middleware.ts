@@ -11,6 +11,20 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.next({ request });
   }
 
+  const pathname = request.nextUrl.pathname;
+  const isPortalRoute = pathname.startsWith("/portal");
+  const isAdminRoute = pathname.startsWith("/admin");
+  const isProtectedRoute = isPortalRoute || isAdminRoute;
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+
+  // Rute publik tanpa sesi tidak memerlukan verifikasi Supabase sama sekali.
+  // Ini menghindari 1-2 round-trip ke Supabase pada setiap navigasi publik.
+  if (!isProtectedRoute && !hasAuthCookie) {
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(supabaseUrl, supabaseAnonKey, {
@@ -34,11 +48,7 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
-  const isPortalRoute = pathname.startsWith("/portal");
-  const isAdminRoute = pathname.startsWith("/admin");
-
-  if ((isPortalRoute || isAdminRoute) && !user) {
+  if (isProtectedRoute && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("redirect", pathname);

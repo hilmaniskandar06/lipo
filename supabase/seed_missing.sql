@@ -85,6 +85,9 @@ DECLARE
     {"email":"siswa@lipo.test","role":"student","name":"Siswa Demo"}
   ]'::jsonb;
 BEGIN
+  -- pgcrypto di Supabase berada di schema "extensions"; pastikan fungsi crypt()
+  -- dan gen_salt() dapat ditemukan agar blok ini tidak gagal.
+  PERFORM set_config('search_path', 'public, extensions', true);
   FOR v_item IN SELECT * FROM jsonb_array_elements(v_accounts) LOOP
     v_email := v_item->>'email';
     v_role := (v_item->>'role')::public.app_role;
@@ -95,16 +98,20 @@ BEGIN
     ELSE
       v_id := gen_random_uuid();
       INSERT INTO auth.users (id, instance_id, aud, role, email, encrypted_password,
-        email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+        email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+        confirmation_token, recovery_token, email_change, email_change_token_new,
+        email_change_token_current, phone_change, phone_change_token, reauthentication_token)
       VALUES (v_id,'00000000-0000-0000-0000-000000000000','authenticated','authenticated',
         v_email, crypt('admin123', gen_salt('bf')), NOW(),
         '{"provider":"email","providers":["email"]}'::jsonb,
-        jsonb_build_object('full_name', v_name, 'role', v_role::text), NOW(), NOW());
+        jsonb_build_object('full_name', v_name, 'role', v_role::text), NOW(), NOW(),
+        '','','','','','','','');
       INSERT INTO auth.identities (id, user_id, identity_data, provider, provider_id,
         last_sign_in_at, created_at, updated_at)
       VALUES (gen_random_uuid(), v_id,
         jsonb_build_object('sub', v_id::text, 'email', v_email),
-        'email', v_id::text, NOW(), NOW(), NOW());
+        'email', v_id::text, NOW(), NOW(), NOW())
+      ON CONFLICT DO NOTHING;
     END IF;
 
     INSERT INTO public.users (id, email, full_name, role, is_active)

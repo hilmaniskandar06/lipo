@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { requireAdmin, requireSuperAdmin } from "@/lib/auth/admin";
+
+const NOT_CONFIGURED_MESSAGE =
+  "Supabase belum dikonfigurasi. Isi NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY terlebih dahulu.";
 
 export interface SettingsActionResult {
   ok: boolean;
@@ -50,6 +53,11 @@ export async function saveHomepageContent(
   content: unknown,
 ): Promise<SettingsActionResult> {
   const profile = await requireAdmin();
+
+  if (!isSupabaseConfigured()) {
+    return { ok: false, message: NOT_CONFIGURED_MESSAGE };
+  }
+
   const supabase = await createClient();
 
   const { error } = await supabase.from("system_settings").upsert(
