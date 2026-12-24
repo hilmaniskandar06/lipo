@@ -1,10 +1,11 @@
 "use server";
 
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { requireAdmin } from "@/lib/auth/admin";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 
 const MAX_SIZE_BYTES = 5 * 1024 * 1024;
+
+const BUCKET = "public-media";
 
 const ALLOWED_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -21,6 +22,14 @@ export interface UploadResult {
 
 export async function uploadMedia(formData: FormData): Promise<UploadResult> {
   await requireAdmin();
+
+  if (!isSupabaseConfigured()) {
+    return {
+      ok: false,
+      message:
+        "Supabase belum dikonfigurasi sehingga gambar tidak dapat diunggah. Isi variabel lingkungan Supabase terlebih dahulu.",
+    };
+  }
 
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
@@ -42,19 +51,27 @@ export async function uploadMedia(formData: FormData): Promise<UploadResult> {
       .toLowerCase() || "misc";
 
   const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const directory = path.join(process.cwd(), "storage", "uploads", folder);
+  const objectPath = `${folder}/${filename}`;
 
-  try {
-    await mkdir(directory, { recursive: true });
-    const bytes = Buffer.from(await file.arrayBuffer());
-    await writeFile(path.join(directory, filename), bytes);
-  } catch {
-    return { ok: false, message: "Gagal menyimpan berkas ke penyimpanan lokal." };
+  const supabase = await createClient();
+  const bytes = Buffer.from(await file.arrayBuffer());
+
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(objectPath, bytes, {
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (error) {
+    return { ok: false, message: `Gagal mengunggah berkas: ${error.message}` };
   }
+
+  const { data } = supabase.storage.from(BUCKET).getPublicUrl(objectPath);
 
   return {
     ok: true,
     message: "Berkas berhasil diunggah.",
-    url: `/uploads/${folder}/${filename}`,
+    url: data.publicUrl,
   };
 }
