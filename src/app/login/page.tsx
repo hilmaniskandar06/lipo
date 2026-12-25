@@ -44,15 +44,11 @@ export default async function LoginPage() {
     }
   }
 
-  const showDemoAccounts =
-    process.env.NEXT_PUBLIC_SHOW_DEMO_LOGINS !== "false";
-
   return (
     <LoginForm
       localMode={localMode}
       localEmail={localMode ? LOCAL_ADMIN_EMAIL : null}
       localPassword={localMode ? LOCAL_ADMIN_PASSWORD : null}
-      showDemoAccounts={showDemoAccounts}
     />
   );
 }
